@@ -23,7 +23,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settingsManager = SettingsManager(this)
+
         setContent {
+            var isHardMode by remember { mutableStateOf(settingsManager.getHardMode()) }
+            val sharedPreferences = getSharedPreferences("Settings", Context.MODE_PRIVATE)
+            var vsBotEnabled by remember {
+                mutableStateOf(sharedPreferences.getBoolean("VS_BOT", false))
+            }
+            val updateVsBot = { enabled: Boolean ->
+                vsBotEnabled = enabled
+                sharedPreferences.edit().putBoolean("VS_BOT", enabled).apply()
+            }
+
             var showSplash by remember { mutableStateOf(true) }
             var isEnglish by remember { mutableStateOf(settingsManager.getLanguage()) }
             var accentColor by remember { mutableStateOf(Color(settingsManager.getColor())) }
@@ -32,7 +43,6 @@ class MainActivity : ComponentActivity() {
             var isDarkMode by remember { mutableStateOf(settingsManager.isDarkMode()) }
             val backgroundColor = if (isDarkMode) Color(0xFF121212) else Color.White
             val textColor = if (isDarkMode) Color.White else Color.Black
-            val sharedPreferences = getSharedPreferences("Settings", Context.MODE_PRIVATE)
             var symbolSet by remember {
                 mutableIntStateOf(sharedPreferences.getInt("SYMBOL_SET", 0))
             }
@@ -73,18 +83,19 @@ class MainActivity : ComponentActivity() {
                                 buttonColor = accentColor,
                                 textColor = textColor,
                                 onStartGame = { currentScreen = "game" },
-                                onShowSettings = { currentScreen = "settings" }
+                                onShowSettings = { currentScreen = "settings" },
+                                onNavigateToRecords = {},
+                                onExit = { finishAffinity() }
                             )
 
                             "game" -> SimpleTicTacToe(
                                 isEnglish = isEnglish,
                                 buttonColor = accentColor,
                                 textColor = textColor,
-                                symbols = when(symbolSet) {
-                                    1 -> Pair("🐱", "🐶")
-                                    2 -> Pair("🔥", "❄️")
-                                    else -> Pair("X", "O")
-                                },
+                                isVsBot = vsBotEnabled,
+                                isHardMode=isHardMode,
+                                onVsBotChanged = { updateVsBot(it) },
+                                symbols = symbols,
                                 onBack = { currentScreen = "menu" }
                             )
 
@@ -93,22 +104,24 @@ class MainActivity : ComponentActivity() {
                                 currentButtonColor = accentColor,
                                 textColor = textColor,
                                 isDarkMode = isDarkMode,
-                                onThemeChanged = {
-                                    isDarkMode = it
-                                    settingsManager.saveDarkMode(it)
+                                vsBotEnabled = vsBotEnabled,
+                                onVsBotChanged = { updateVsBot(it) },
+                                isHardMode = isHardMode,
+
+                                onHardModeChanget = { enabled ->
+                                    isHardMode = enabled
+                                    settingsManager.saveHardMode(enabled)
                                 },
-                                onLanguageChanged = {
-                                    isEnglish = it
-                                    settingsManager.saveLanguage(it)
+
+                                onThemeChanged = { isDark ->
+                                    isDarkMode = isDark
+                                    settingsManager.saveDarkMode(isDark)
                                 },
-                                onColorSelected = {
-                                    accentColor = it
-                                    settingsManager.saveColor(it.toArgb())
-                                },
+                                onLanguageChanged = { isEnglish = it; settingsManager.saveLanguage(it) },
+                                onColorSelected = { accentColor = it; settingsManager.saveColor(it.toArgb()) },
                                 currentSymbolSet = symbolSet,
                                 onSymbolSetChange = { updateSymbolSet(it) },
                                 onBack = { currentScreen = "menu" }
-
                             )
                         }
                     }
@@ -144,5 +157,6 @@ fun SplashScreen(
         )
     }
 }
+
 
 

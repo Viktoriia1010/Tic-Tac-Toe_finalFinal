@@ -1,4 +1,5 @@
 package com.example.tictactoe
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -16,7 +17,9 @@ fun MenuScreen(
     buttonColor: Color,
     textColor: Color,
     onStartGame: () -> Unit,
-    onShowSettings: () -> Unit
+    onShowSettings: () -> Unit,
+    onExit: () -> Unit,
+    onNavigateToRecords: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -64,15 +67,41 @@ fun MenuScreen(
                 color = buttonColor
             )
         }
+        Spacer(modifier = Modifier.height(16.dp))
+        OutlinedButton(
+            onClick = onNavigateToRecords,
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(60.dp),
+            shape = RoundedCornerShape(size = 16.dp),
+            border = BorderStroke(width = 2.dp, color = buttonColor)
+        ) {
+            Text(
+                text = if (isEnglish) "Records" else "Рекорды",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = buttonColor
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-
-        TextButton(onClick = {  }) {
+        OutlinedButton(
+            onClick = onExit,
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(60.dp),
+            shape = RoundedCornerShape(size = 16.dp),
+            border = androidx.compose.foundation.BorderStroke(width = 2.dp, color = buttonColor)
+        ) {
             Text(
-                text = if (isEnglish) "Records" else "Рекорды",
-                color = Color.Gray
+                text = if (isEnglish) "Exit" else "Выход",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = buttonColor
             )
         }
     }
+
+
 }

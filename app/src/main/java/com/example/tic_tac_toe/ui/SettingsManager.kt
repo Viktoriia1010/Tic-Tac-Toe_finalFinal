@@ -11,7 +11,7 @@ class SettingsManager(context: Context) {
     }
 
     fun getColor(): Int {
-        return prefs.getInt("color", 0xFF008080.toInt()) // Твой бирюзовый по умолчанию
+        return prefs.getInt("color", 0xFF008080.toInt())
     }
 
     fun saveLanguage(isEnglish: Boolean) {
@@ -22,12 +22,21 @@ class SettingsManager(context: Context) {
         return prefs.getBoolean("lang", false)
     }
 
-    // Теперь эти функции внутри класса и используют правильное имя 'prefs'
+
     fun saveDarkMode(isDark: Boolean) {
         prefs.edit().putBoolean("dark_mode", isDark).apply()
     }
 
     fun isDarkMode(): Boolean {
-        return prefs.getBoolean("dark_mode", true) // Твой любимый черный по умолчанию
+        return prefs.getBoolean("dark_mode", true)
     }
+
+fun saveHardMode(isEnabled: Boolean) {
+    prefs.edit().putBoolean("hard_mode", isEnabled).apply()
 }
+
+fun getHardMode(): Boolean {
+    return prefs.getBoolean("hard_mode", false)
+
+}}
+

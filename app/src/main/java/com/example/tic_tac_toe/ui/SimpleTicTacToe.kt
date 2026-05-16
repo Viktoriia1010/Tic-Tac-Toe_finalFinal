@@ -13,16 +13,38 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
+import kotlinx.coroutines.delay
 
 data class WinResult(val winner: String, val line: List<Int>)
 
 @Composable
-fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, textColor: Color, symbols: Pair<String, String>) {
+fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, textColor: Color, symbols: Pair<String, String>, isVsBot: Boolean, onVsBotChanged: (Boolean) -> Unit, isHardMode: Boolean) {
+
     val context = LocalContext.current
     var board by remember { mutableStateOf(List(9) { "" }) }
     var playerXTurn by remember { mutableStateOf(true) }
     var winnerResult by remember { mutableStateOf<WinResult?>(null) }
+    LaunchedEffect(playerXTurn, isVsBot) {
+        if (!playerXTurn && isVsBot && winnerResult == null) {
+            delay(600)
 
+            val botMove = if (isHardMode) {
+                findBestMove(board, "O", "X")
+            } else {
+                val emptyIndices = board.indices.filter { board[it] == "" }
+                if (emptyIndices.isNotEmpty()) emptyIndices.random() else -1
+            }
+
+            if (botMove != -1) {
+                val newBoard = board.toMutableList()
+                newBoard[botMove] = "O"
+                board = newBoard
+                playerXTurn = true
+                winnerResult = checkWinner(newBoard)
+            }
+        }
+    }
+    var isVsBot by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(
@@ -125,4 +147,39 @@ fun triggerVibration(context: Context) {
             it.vibrate(VibrationEffect.createOneShot(50, VibrationEffect.DEFAULT_AMPLITUDE))
         }
     }
+}
+fun findBestMove(board: List<String>, botSymbol: String, playerSymbol: String): Int {
+    // 1. Если бот может выиграть ОДНИМ ходом — выигрываем!
+    for (i in board.indices) {
+        if (board[i] == "") {
+            val nextBoard = board.toMutableList()
+            nextBoard[i] = botSymbol
+            // ДОПИСАЛИ ?.winner
+            if (checkWinner(nextBoard)?.winner == botSymbol) return i
+        }
+    }
+
+    // 2. Если игрок может выиграть следующим ходом — БЛОКИРУЕМ его!
+    for (i in board.indices) {
+        if (board[i] == "") {
+            val nextBoard = board.toMutableList()
+            nextBoard[i] = playerSymbol
+            // ДОПИСАЛИ ?.winner
+            if (checkWinner(nextBoard)?.winner == playerSymbol) return i
+        }
+    }
+
+    // 3. Тактика: занимаем центр, если он пуст
+    if (board[4] == "") return 4
+
+    // 4. Занимаем углы, если они свободны
+    val corners = listOf(0, 2, 6, 8)
+    val emptyCorners = corners.filter { board[it] == "" }
+    if (emptyCorners.isNotEmpty()) return emptyCorners.random()
+
+    // 5. Если ничего не осталось — берем любую свободную клетку
+    val emptyIndices = board.indices.filter { board[it] == "" }
+    if (emptyIndices.isNotEmpty()) return emptyIndices.random()
+
+    return -1
 }

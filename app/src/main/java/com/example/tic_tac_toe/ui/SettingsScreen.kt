@@ -20,6 +20,10 @@ import androidx.compose.ui.unit.sp
 fun SettingsScreen(
     isEnglish: Boolean,
     isDarkMode: Boolean,
+    vsBotEnabled: Boolean,
+    onVsBotChanged: (Boolean) -> Unit,
+    isHardMode: Boolean,
+    onHardModeChanget: (Boolean) -> Unit,
     currentButtonColor: Color,
     textColor: Color,
     onLanguageChanged: (Boolean) -> Unit,
@@ -65,7 +69,10 @@ fun SettingsScreen(
                     fontSize = 18.sp
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Switch(checked = isEnglish, onCheckedChange = onLanguageChanged)
+                Switch(checked = isEnglish, onCheckedChange = onLanguageChanged,colors = SwitchDefaults.colors(
+                    checkedThumbColor = currentButtonColor,
+                    checkedTrackColor = currentButtonColor.copy(alpha = 0.5f)
+                ))
             }
 
             HorizontalDivider(
@@ -85,7 +92,10 @@ fun SettingsScreen(
                     fontSize = 18.sp
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                Switch(checked = isDarkMode, onCheckedChange = onThemeChanged)
+                Switch(checked = isDarkMode, onCheckedChange = onThemeChanged, colors = SwitchDefaults.colors(
+                    checkedThumbColor = currentButtonColor,
+                    checkedTrackColor = currentButtonColor.copy(alpha = 0.5f)
+                ))
             }
 
             HorizontalDivider(
@@ -143,12 +153,68 @@ fun SettingsScreen(
                 ) {
                     Text("🔥❄️")
                 }
+
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 0.5.dp,
+                color = textColor.copy(alpha = 0.1f)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isEnglish) "Play with Bot" else "Игра с ботом",
+                    color = textColor,
+                    fontSize = 18.sp
+                )
+                Switch(
+                    checked = vsBotEnabled,
+                    onCheckedChange = { onVsBotChanged(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = currentButtonColor,
+                        checkedTrackColor = currentButtonColor.copy(alpha = 0.5f)
+                    )
+
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 0.5.dp,
+                color = textColor.copy(alpha = 0.1f)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isEnglish) "Hard mode" else "Повышенная сложность",
+                    color = textColor,
+                    fontSize = 18.sp
+                )
+                Switch(
+                    checked = isHardMode,
+                    onCheckedChange = { onHardModeChanget(it) },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = currentButtonColor,
+                        checkedTrackColor = currentButtonColor.copy(alpha = 0.5f)
+                    )
+
+                )
             }
         }
 
 
 
+
             Spacer(modifier = Modifier.height(24.dp))
+
 
             Text(
                 text = if (isEnglish) "Button Color" else "Цвет кнопок",
@@ -187,6 +253,7 @@ fun SettingsScreen(
                     )
                 }
             }
+
 
             Spacer(modifier = Modifier.height(48.dp))
 
