@@ -14,11 +14,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
+import nl.dionsegijn.konfetti.compose.KonfettiView
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import java.util.concurrent.TimeUnit
 
 data class WinResult(val winner: String, val line: List<Int>)
+val victoryKonfettiPreset = Party(
+    speed = 10f,
+    maxSpeed = 30f,
+    damping = 0.9f,
+    spread = 360,
+    colors = listOf(0xfce762, 0xff7171, 0x6befff, 0xa7ff7d),
+    position = Position.Relative(0.5, 0.4),
+    emitter = Emitter(duration = 150, TimeUnit.MILLISECONDS).max(100)
+)
 
 @Composable
 fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, textColor: Color, symbols: Pair<String, String>, isVsBot: Boolean, onVsBotChanged: (Boolean) -> Unit, isHardMode: Boolean) {
+
 
     val context = LocalContext.current
     var board by remember { mutableStateOf(List(9) { "" }) }
@@ -46,79 +61,94 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
     }
     var isVsBot by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(
-            text = when {
-                winnerResult?.winner == "Draw" -> if (isEnglish) "Draw!" else "Ничья!"
-                winnerResult != null -> {
-                    val winningSymbol = if (winnerResult!!.winner == "X") symbols.first else symbols.second
-                    (if (isEnglish) "Winner: " else "Победил: ") + winningSymbol
-                }
-                else -> {
-                    val currentTurnSymbol = if (playerXTurn) symbols.first else symbols.second
-                    (if (isEnglish) "Turn: " else "Ходит: ") + currentTurnSymbol
-                }
-            },
-            color = textColor,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.size(300.dp)) {
-            items(9) { index ->
-                val isWinningCell = winnerResult?.line?.contains(index) == true
-                Button(
-                    onClick = {
-                        if (board[index] == "" && winnerResult == null) {
-                            triggerVibration(context)
-                            val newBoard = board.toMutableList()
-                            newBoard[index] = if (playerXTurn) "X" else "O"
-                            board = newBoard
-                            playerXTurn = !playerXTurn
-                            winnerResult = checkWinner(board)
-                        }
-                    },
-                    modifier = Modifier.padding(4.dp).size(90.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isWinningCell) Color(0xFFFFD700) else buttonColor
-                    )
-                ) {
-                    val cellText = when (board[index]) {
-                        "X" -> symbols.first
-                        "O" -> symbols.second
-                        else -> ""
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = when {
+                    winnerResult?.winner == "Draw" -> if (isEnglish) "Draw!" else "Ничья!"
+                    winnerResult != null -> {
+                        val winningSymbol =
+                            if (winnerResult!!.winner == "X") symbols.first else symbols.second
+                        (if (isEnglish) "Winner: " else "Победил: ") + winningSymbol
                     }
 
-                    Text(
-                        text = cellText,
-                        fontSize = 36.sp,
-                        color = if (isWinningCell) Color.Black else textColor
-                    )
+                    else -> {
+                        val currentTurnSymbol = if (playerXTurn) symbols.first else symbols.second
+                        (if (isEnglish) "Turn: " else "Ходит: ") + currentTurnSymbol
+                    }
+                },
+                color = textColor,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.size(300.dp)) {
+                items(9) { index ->
+                    val isWinningCell = winnerResult?.line?.contains(index) == true
+                    Button(
+                        onClick = {
+                            if (board[index] == "" && winnerResult == null) {
+                                triggerVibration(context)
+                                val newBoard = board.toMutableList()
+                                newBoard[index] = if (playerXTurn) "X" else "O"
+                                board = newBoard
+                                playerXTurn = !playerXTurn
+                                winnerResult = checkWinner(board)
+                            }
+                        },
+                        modifier = Modifier.padding(4.dp).size(90.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isWinningCell) Color(0xFFFFD700) else buttonColor
+                        )
+                    ) {
+                        val cellText = when (board[index]) {
+                            "X" -> symbols.first
+                            "O" -> symbols.second
+                            else -> ""
+                        }
+
+                        Text(
+                            text = cellText,
+                            fontSize = 36.sp,
+                            color = if (isWinningCell) Color.Black else textColor
+                        )
+                    }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
-        Button(
-            onClick = {
-                board = List(9) { "" }
-                winnerResult = null
-                playerXTurn = true
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
-        ) {
-            Text(if (isEnglish) "Restart" else "Заново")
-        }
+            Button(
+                onClick = {
+                    board = List(9) { "" }
+                    winnerResult = null
+                    playerXTurn = true
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
+            ) {
+                Text(if (isEnglish) "Restart" else "Заново")
+            }
 
-        TextButton(onClick = onBack) {
-            Text(if (isEnglish) "Back" else "Назад", color = buttonColor)
+            TextButton(onClick = onBack) {
+                Text(if (isEnglish) "Back" else "Назад", color = buttonColor)
+            }
         }
     }
+    if (winnerResult != null && winnerResult?.winner == "X") {
+        KonfettiView(
+            modifier = Modifier.fillMaxSize(),
+            parties = listOf(victoryKonfettiPreset)
+        )
+    }
 }
+
 
 
 fun checkWinner(board: List<String>): WinResult? {
@@ -154,7 +184,6 @@ fun findBestMove(board: List<String>, botSymbol: String, playerSymbol: String): 
         if (board[i] == "") {
             val nextBoard = board.toMutableList()
             nextBoard[i] = botSymbol
-            // ДОПИСАЛИ ?.winner
             if (checkWinner(nextBoard)?.winner == botSymbol) return i
         }
     }

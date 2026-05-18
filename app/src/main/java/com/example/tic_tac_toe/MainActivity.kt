@@ -15,9 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import android.app.Activity
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +27,8 @@ class MainActivity : ComponentActivity() {
         val settingsManager = SettingsManager(this)
 
         setContent {
+
+            val context = LocalContext.current
             var isHardMode by remember { mutableStateOf(settingsManager.getHardMode()) }
             val sharedPreferences = getSharedPreferences("Settings", Context.MODE_PRIVATE)
             var vsBotEnabled by remember {
@@ -85,7 +89,10 @@ class MainActivity : ComponentActivity() {
                                 onStartGame = { currentScreen = "game" },
                                 onShowSettings = { currentScreen = "settings" },
                                 onNavigateToRecords = {},
-                                onExit = { finishAffinity() }
+
+                                onExit = {
+                                    (context as? Activity)?.finishAndRemoveTask()
+                                }
                             )
 
                             "game" -> SimpleTicTacToe(
