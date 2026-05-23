@@ -31,7 +31,9 @@ fun SettingsScreen(
     onColorSelected: (Color) -> Unit,
     onBack: () -> Unit,
     currentSymbolSet: Int,
-    onSymbolSetChange:(Int) -> Unit
+    onSymbolSetChange:(Int) -> Unit,
+    isBlitzMode: Boolean,
+    onBlitzChanged: (Boolean) -> Unit
 
 ) {
 
@@ -206,6 +208,34 @@ fun SettingsScreen(
                         checkedTrackColor = currentButtonColor.copy(alpha = 0.5f)
                     )
 
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                thickness = 0.5.dp,
+                color = textColor.copy(alpha = 0.1f)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween // Разносим текст и свитч по краям
+            ) {
+                Text(
+                    text = if (isEnglish) "Blitz Mode (5s)" else "Режим Блиц (5 сек)",
+                    color = textColor,
+                    fontSize = 18.sp // Делаем размер шрифта 18.sp, как у остальных кнопок
+                )
+                Switch(
+                    checked = isBlitzMode,
+                    onCheckedChange = { isChecked ->
+                        onBlitzChanged(isChecked)
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = currentButtonColor, // Делает ползунок розовым при включении
+                        checkedTrackColor = currentButtonColor.copy(alpha = 0.5f) // Неоновый полупрозрачный фон
+                    )
                 )
             }
         }

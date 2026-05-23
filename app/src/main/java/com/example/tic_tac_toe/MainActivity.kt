@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import android.app.Activity
+import androidx.compose.runtime.mutableIntStateOf
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,7 +29,15 @@ class MainActivity : ComponentActivity() {
 
         setContent {
 
+           
+            var timeLeft by remember { mutableIntStateOf(5) }
             val context = LocalContext.current
+            val gamePrefs = remember {
+                context.getSharedPreferences("game_prefs", android.content.Context.MODE_PRIVATE)
+            }
+            var isBlitzMode by remember {
+                mutableStateOf(gamePrefs.getBoolean("blitz_mode_key", false))
+            }
             var isHardMode by remember { mutableStateOf(settingsManager.getHardMode()) }
             val sharedPreferences = getSharedPreferences("Settings", Context.MODE_PRIVATE)
             var vsBotEnabled by remember {
@@ -103,7 +112,11 @@ class MainActivity : ComponentActivity() {
                                 isHardMode=isHardMode,
                                 onVsBotChanged = { updateVsBot(it) },
                                 symbols = symbols,
-                                onBack = { currentScreen = "menu" }
+                                isBlitzMode = isBlitzMode,
+                                timeLeft = timeLeft,
+                                onTimeLeftChanged = { timeLeft = it},
+                                    onBack = { currentScreen = "menu" }
+
                             )
 
                             "settings" -> SettingsScreen(
@@ -113,8 +126,8 @@ class MainActivity : ComponentActivity() {
                                 isDarkMode = isDarkMode,
                                 vsBotEnabled = vsBotEnabled,
                                 onVsBotChanged = { updateVsBot(it) },
-                                isHardMode = isHardMode,
 
+                                isHardMode = isHardMode,
                                 onHardModeChanget = { enabled ->
                                     isHardMode = enabled
                                     settingsManager.saveHardMode(enabled)
@@ -128,6 +141,11 @@ class MainActivity : ComponentActivity() {
                                 onColorSelected = { accentColor = it; settingsManager.saveColor(it.toArgb()) },
                                 currentSymbolSet = symbolSet,
                                 onSymbolSetChange = { updateSymbolSet(it) },
+                                isBlitzMode = isBlitzMode,
+                                onBlitzChanged = { isChecked ->
+                                    isBlitzMode = isChecked
+                                    gamePrefs.edit().putBoolean("blitz_mode_key", isChecked).apply()
+                                },
                                 onBack = { currentScreen = "menu" }
                             )
                         }

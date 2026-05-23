@@ -32,15 +32,18 @@ val victoryKonfettiPreset = Party(
 )
 
 @Composable
-fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, textColor: Color, symbols: Pair<String, String>, isVsBot: Boolean, onVsBotChanged: (Boolean) -> Unit, isHardMode: Boolean) {
-
-
+fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, textColor: Color, symbols: Pair<String, String>, isVsBot: Boolean, onVsBotChanged: (Boolean) -> Unit, isHardMode: Boolean,  isBlitzMode: Boolean,     timeLeft: Int,   onTimeLeftChanged: (Int) -> Unit   ) {
     val context = LocalContext.current
+    var isTimerActive by remember { mutableStateOf(true) }
     var board by remember { mutableStateOf(List(9) { "" }) }
     var playerXTurn by remember { mutableStateOf(true) }
     var winnerResult by remember { mutableStateOf<WinResult?>(null) }
     LaunchedEffect(playerXTurn, isVsBot) {
         if (!playerXTurn && isVsBot && winnerResult == null) {
+            if (winnerResult != null) {
+                isTimerActive = false
+                return@LaunchedEffect
+            }
             delay(600)
 
             val botMove = if (isHardMode) {
@@ -58,6 +61,33 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
                 winnerResult = checkWinner(newBoard)
             }
         }
+
+    }
+
+    var localTimeDisplay by remember { mutableIntStateOf(5) }
+
+    LaunchedEffect(key1 = playerXTurn, key2 = isBlitzMode) {
+        if (!isBlitzMode || winnerResult != null) {
+            localTimeDisplay = 5
+            onTimeLeftChanged(5)
+            return@LaunchedEffect
+        }
+        var localTime = 5
+        localTimeDisplay = localTime
+        onTimeLeftChanged(localTime)
+
+        while (localTime > 0) {
+            delay(1000L)
+            localTime--
+
+            // Магия здесь: обновляем состояние, которое Compose ВИДИТ прямо в этом файле
+            localTimeDisplay = localTime
+            onTimeLeftChanged(localTime) // Отдаем наверх для логики бота
+        }
+
+        if (playerXTurn && winnerResult == null) {
+            playerXTurn = false
+        }
     }
     var isVsBot by remember { mutableStateOf(false) }
 
@@ -67,6 +97,19 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            if (winnerResult == null) {
+                Text(
+                    text = if (playerXTurn) {
+                        if (isEnglish) "Time left: $localTimeDisplay sec" else "Осталось времени: $localTimeDisplay сек"
+                    } else {
+                        if (isEnglish) "Bot is thinking..." else "Бот думает..."
+                    },
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (localTimeDisplay <= 2 && playerXTurn) Color.Red else textColor,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            }
             Text(
                 text = when {
                     winnerResult?.winner == "Draw" -> if (isEnglish) "Draw!" else "Ничья!"
@@ -104,6 +147,7 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
                         },
                         modifier = Modifier.padding(4.dp).size(90.dp),
                         shape = RoundedCornerShape(12.dp),
+                        enabled = board[index].isEmpty() && winnerResult == null && playerXTurn,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (isWinningCell) Color(0xFFFFD700) else buttonColor
                         )
@@ -125,15 +169,25 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            onTimeLeftChanged(5)
+
+
             Button(
                 onClick = {
                     board = List(9) { "" }
                     winnerResult = null
                     playerXTurn = true
+
+                    onTimeLeftChanged(5)
+
+                    isTimerActive = isBlitzMode
                 },
+
+
                 colors = ButtonDefaults.buttonColors(containerColor = buttonColor)
+
             ) {
-                Text(if (isEnglish) "Restart" else "Заново")
+                Text(text = if (isEnglish) "Restart" else "Заново")
             }
 
             TextButton(onClick = onBack) {
@@ -211,4 +265,72 @@ fun findBestMove(board: List<String>, botSymbol: String, playerSymbol: String): 
     if (emptyIndices.isNotEmpty()) return emptyIndices.random()
 
     return -1
+}
+// Функция, которая проверяет, есть ли победитель на текущей виртуальной доске
+fun checkVirtualWinner(board: List<String>): String {
+    val winPositions = listOf(
+        listOf(0, 1, 2), listOf(3, 4, 5), listOf(6, 7, 8), // Строки
+        listOf(0, 3, 6), listOf(1, 4, 7), listOf(2, 5, 8), // Столбцы
+        listOf(0, 4, 8), listOf(2, 4, 6)                   // Диагонали
+    )
+    for (pos in winPositions) {
+        if (board[pos[0]].isNotEmpty() && board[pos[0]] == board[pos[1]] && board[pos[1]] == board[pos[2]]) {
+            return board[pos[0]] // Возвращает "X" или "O"
+        }
+    }
+    return ""
+}
+
+// Сам "Адский" алгоритм Минимакс
+fun minimax(board: MutableList<String>, depth: Int, isMaximizing: Boolean): Int {
+    val winner = checkVirtualWinner(board)
+    if (winner == "O") return 10 - depth  // Бот выиграл (чем быстрее, тем лучше)
+    if (winner == "X") return depth - 10  // Игрок выиграл (бот пытается этого не допустить)
+    if (!board.contains("")) return 0     // Ничья
+
+    if (isMaximizing) {
+        var bestScore = Int.MIN_VALUE
+        for (i in 0..8) {
+            if (board[i].isEmpty()) {
+                board[i] = "O" // Пробуем ход бота
+                val score = minimax(board, depth + 1, false)
+                board[i] = "" // Отменяем ход
+                bestScore = maxOf(score, bestScore)
+            }
+        }
+        return bestScore
+    } else {
+        var bestScore = Int.MAX_VALUE
+        for (i in 0..8) {
+            if (board[i].isEmpty()) {
+                board[i] = "X" // Пробуем твой гипотетический ход
+                val score = minimax(board, depth + 1, true)
+                board[i] = "" // Отменяем ход
+                bestScore = minOf(score, bestScore)
+            }
+        }
+        return bestScore
+    }
+}
+
+// Главная функция, которую мы вызываем, когда наступает ход бота
+fun findBestMove(currentBoard: List<String>): Int {
+    var bestScore = Int.MIN_VALUE
+    var bestMove = -1
+    val boardCopy = currentBoard.toMutableList()
+
+    for (i in 0..8) {
+        if (boardCopy[i].isEmpty()) {
+            boardCopy[i] = "O" // Делаем пробный ход
+            val score = minimax(boardCopy, 0, false)
+            boardCopy[i] = "" // Откатываем назад
+
+            if (score > bestScore) {
+                bestScore = score
+                bestMove = i
+            }
+        }
+    }
+    // Если по какой-то причине ходить некуда, просто ищем первую пустую
+    return if (bestMove != -1) bestMove else currentBoard.indexOfFirst { it.isEmpty() }
 }
