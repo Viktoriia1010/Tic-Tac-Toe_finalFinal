@@ -32,7 +32,12 @@ val victoryKonfettiPreset = Party(
 )
 
 @Composable
-fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, textColor: Color, symbols: Pair<String, String>, isVsBot: Boolean, onVsBotChanged: (Boolean) -> Unit, isHardMode: Boolean,  isBlitzMode: Boolean,     timeLeft: Int,   onTimeLeftChanged: (Int) -> Unit   ) {
+fun SimpleTicTacToe(isEnglish: Boolean,
+                    buttonColor: Color,
+                    onBack: () -> Unit,
+                    textColor: Color,
+                    symbols: Pair<String,
+                            String>, isVsBot: Boolean, onVsBotChanged: (Boolean) -> Unit, isHardMode: Boolean,  isBlitzMode: Boolean,     timeLeft: Int,   onTimeLeftChanged: (Int) -> Unit   ) {
     val context = LocalContext.current
     var isTimerActive by remember { mutableStateOf(true) }
     var board by remember { mutableStateOf(List(9) { "" }) }
@@ -43,6 +48,7 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
             if (winnerResult != null) {
                 isTimerActive = false
                 return@LaunchedEffect
+
             }
             delay(600)
 
@@ -61,48 +67,43 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
                 winnerResult = checkWinner(newBoard)
             }
         }
-
     }
-
     var localTimeDisplay by remember { mutableIntStateOf(5) }
 
-    LaunchedEffect(key1 = playerXTurn, key2 = isBlitzMode) {
+    LaunchedEffect(key1 = playerXTurn, key2 = isBlitzMode, key3 = isVsBot) {
+
         if (!isBlitzMode || winnerResult != null) {
-            localTimeDisplay = 5
-            onTimeLeftChanged(5)
             return@LaunchedEffect
         }
+
         var localTime = 5
         localTimeDisplay = localTime
         onTimeLeftChanged(localTime)
 
         while (localTime > 0) {
-            delay(1000L)
+            delay(2000)
             localTime--
-
-            // Магия здесь: обновляем состояние, которое Compose ВИДИТ прямо в этом файле
             localTimeDisplay = localTime
-            onTimeLeftChanged(localTime) // Отдаем наверх для логики бота
+            onTimeLeftChanged(localTime)
         }
 
-        if (playerXTurn && winnerResult == null) {
-            playerXTurn = false
+        if (winnerResult == null) {
+            playerXTurn = !playerXTurn
         }
     }
-    var isVsBot by remember { mutableStateOf(false) }
-
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (winnerResult == null) {
+            if (winnerResult == null && isBlitzMode) {
                 Text(
                     text = if (playerXTurn) {
-                        if (isEnglish) "Time left: $localTimeDisplay sec" else "Осталось времени: $localTimeDisplay сек"
+                        if (isEnglish) "Time left: $localTimeDisplay sec" else "Осталось: $localTimeDisplay сек"
                     } else {
-                        if (isEnglish) "Bot is thinking..." else "Бот думает..."
+                        if (isVsBot) (if (isEnglish) "Bot is thinking..." else "Бот думает...")
+                        else (if (isEnglish) "Player 2" else "Ход игрока 2")
                     },
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
@@ -112,16 +113,20 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
             }
             Text(
                 text = when {
-                    winnerResult?.winner == "Draw" -> if (isEnglish) "Draw!" else "Ничья!"
+                    // 1. Проверяем, заполнена ли доска и нет ли победителя
+                    board.none { it.isEmpty() } && winnerResult == null ->
+                        if (isEnglish) "Draw!" else "Ничья!"
+
+                    // 2. Если есть победитель
                     winnerResult != null -> {
-                        val winningSymbol =
-                            if (winnerResult!!.winner == "X") symbols.first else symbols.second
-                        (if (isEnglish) "Winner: " else "Победил: ") + winningSymbol
+                        val winningSymbol = if (winnerResult!!.winner == "X") symbols.first else symbols.second
+                        if (isEnglish) "Winner: $winningSymbol" else "Победитель: $winningSymbol"
                     }
 
+                    // 3. Если игра продолжается
                     else -> {
                         val currentTurnSymbol = if (playerXTurn) symbols.first else symbols.second
-                        (if (isEnglish) "Turn: " else "Ходит: ") + currentTurnSymbol
+                        if (isEnglish) "Turn: $currentTurnSymbol" else "Ходит: $currentTurnSymbol"
                     }
                 },
                 color = textColor,
@@ -132,36 +137,57 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
             Spacer(modifier = Modifier.height(24.dp))
 
             LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.size(300.dp)) {
-                items(9) { index ->
-                    val isWinningCell = winnerResult?.line?.contains(index) == true
+                items(count = 9) { index ->
+                    val isBotThinking = !playerXTurn && isVsBot
+
                     Button(
                         onClick = {
-                            if (board[index] == "" && winnerResult == null) {
+                            val isBotTurn = !playerXTurn && isVsBot
+
+                            if (!isBotTurn && board[index] == "" && winnerResult == null) {
                                 triggerVibration(context)
                                 val newBoard = board.toMutableList()
                                 newBoard[index] = if (playerXTurn) "X" else "O"
                                 board = newBoard
-                                playerXTurn = !playerXTurn
-                                winnerResult = checkWinner(board)
+
+                                // 2. ОДИН РАЗ проверяем победителя
+                                val result = checkWinner(newBoard)
+                                if (result != null) {
+                                    winnerResult = result
+                                    // 3. Выбираем вибрацию: смех для 2-го игрока, обычная для 1-го
+                                    if (!isVsBot && !playerXTurn) {
+                                        triggerLaughVibration(context) // Ходил "O" (2-й игрок)
+                                    } else {
+                                        triggerVibration(context)      // Ходил "X" (1-й игрок)
+                                    }
+                                } else {
+                                    // Если никто не выиграл — передаем ход
+                                    playerXTurn = !playerXTurn
+                                }
+
+                                if (isBlitzMode) {
+                                    onTimeLeftChanged(5)
+                                }
                             }
                         },
                         modifier = Modifier.padding(4.dp).size(90.dp),
                         shape = RoundedCornerShape(12.dp),
-                        enabled = board[index].isEmpty() && winnerResult == null && playerXTurn,
+                        enabled = board[index].isEmpty() && winnerResult == null && !isBotThinking,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isWinningCell) Color(0xFFFFD700) else buttonColor
+                            containerColor = if (winnerResult?.line?.contains(index) == true) Color.Yellow else buttonColor,
+                            disabledContainerColor = if (winnerResult?.line?.contains(index) == true) Color.Yellow else buttonColor,
+                            contentColor = Color.Black,
+                            disabledContentColor = Color.Black
                         )
                     ) {
-                        val cellText = when (board[index]) {
-                            "X" -> symbols.first
-                            "O" -> symbols.second
-                            else -> ""
-                        }
-
                         Text(
-                            text = cellText,
+                            text = when (board[index]) {
+                                "X" -> symbols.first
+                                "O" -> symbols.second
+                                else -> ""
+                            },
                             fontSize = 36.sp,
-                            color = if (isWinningCell) Color.Black else textColor
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -206,16 +232,22 @@ fun SimpleTicTacToe(isEnglish: Boolean, buttonColor: Color, onBack: () -> Unit, 
 
 
 fun checkWinner(board: List<String>): WinResult? {
-    val lines = listOf(listOf(0,1,2), listOf(3,4,5), listOf(6,7,8), listOf(0,3,6), listOf(1,4,7), listOf(2,5,8), listOf(0,4,8), listOf(2,4,6))
-    for (line in lines) {
-        if (board[line[0]].isNotEmpty() && board[line[0]] == board[line[1]] && board[line[0]] == board[line[2]]) {
+    val winningPositions = listOf(
+        listOf(0, 1, 2), listOf(3, 4, 5), listOf(6, 7, 8), // Горизонтали
+        listOf(0, 3, 6), listOf(1, 4, 7), listOf(2, 5, 8), // Вертикали
+        listOf(0, 4, 8), listOf(2, 4, 6)                 // Диагонали
+    )
+
+    for (line in winningPositions) {
+        if (board[line[0]] != "" &&
+            board[line[0]] == board[line[1]] &&
+            board[line[0]] == board[line[2]]) {
+            // ВАЖНО: здесь мы возвращаем не только победителя, но и САМУ ЛИНИЮ
             return WinResult(board[line[0]], line)
         }
     }
-    if (board.none { it.isEmpty() }) return WinResult("Draw", emptyList())
     return null
 }
-
 fun triggerVibration(context: Context) {
 
     val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -333,4 +365,16 @@ fun findBestMove(currentBoard: List<String>): Int {
     }
     // Если по какой-то причине ходить некуда, просто ищем первую пустую
     return if (bestMove != -1) bestMove else currentBoard.indexOfFirst { it.isEmpty() }
+}
+fun triggerLaughVibration(context: Context) {
+    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+    // Создаем ритм смеха: 50мс вибрируем, 50мс пауза, 50мс вибрируем...
+    val timings = longArrayOf(0, 50, 50, 50, 50, 50)
+    val amplitudes = intArrayOf(0, 200, 0, 200, 0, 200) // 200 — это сила вибрации
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+    } else {
+        vibrator.vibrate(timings, -1)
+    }
 }
