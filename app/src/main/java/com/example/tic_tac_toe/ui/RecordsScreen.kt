@@ -13,20 +13,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
 fun RecordsScreen(
-    playerBest: Int,
-    botBest: Int,
     isEnglish: Boolean,
+    onBack: () -> Unit,
     textColor: Color,
-    buttonColor: Color, // <-- Добавь это
-    onBack: () -> Unit
+    symbols: Pair<String, String>,
+    buttonColor: Color
 ) {
+    val context = LocalContext.current
+    val bestPlayerTime = GameStorage.getBestTime(context, isPlayer = true)
+    val bestSecondPlayerTime = GameStorage.getBestTime(context, isPlayer = false)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -34,6 +36,7 @@ fun RecordsScreen(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
         // Заголовок
         Text(
             text = if (isEnglish) "Best Time" else "Лучшее время",
@@ -43,18 +46,17 @@ fun RecordsScreen(
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+        val timeLabel = if (isEnglish) "sec" else "сек"
 
-        // Статистика игрока
         Text(
-            text = if (isEnglish) "Player: $playerBest sec" else "Игрок: $playerBest сек",
-            fontSize = 20.sp,
+            text = "${symbols.first}: ${if (bestPlayerTime == 0) "—" else "$bestPlayerTime $timeLabel"}",
+            fontSize = 24.sp,
             color = textColor
         )
 
-        // Статистика бота
         Text(
-            text = if (isEnglish) "Bot: $botBest sec" else "Бот: $botBest сек",
-            fontSize = 20.sp,
+            text = "${symbols.second}: ${if (bestSecondPlayerTime == 0) "—" else "$bestSecondPlayerTime $timeLabel"}",
+            fontSize = 24.sp,
             color = textColor
         )
 

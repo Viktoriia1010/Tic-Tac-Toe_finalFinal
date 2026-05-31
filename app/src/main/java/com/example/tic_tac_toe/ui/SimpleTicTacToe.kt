@@ -45,6 +45,7 @@ fun SimpleTicTacToe(isEnglish: Boolean,
     var winnerResult by remember { mutableStateOf<WinResult?>(null) }
     val playerBestTime by remember { mutableStateOf(GameStorage.getBestTime(context, true)) }
     val botBestTime by remember { mutableStateOf(GameStorage.getBestTime(context, false)) }
+
     LaunchedEffect(playerXTurn, isVsBot) {
         if (!playerXTurn && isVsBot && winnerResult == null) {
             if (winnerResult != null) {
@@ -184,8 +185,12 @@ fun SimpleTicTacToe(isEnglish: Boolean,
                                     val timeUsed = 5 - timeLeft
 
                                     // СОХРАНЯЕМ РЕКОРД (isPlayerWin = true, так как ходил человек)
-                                    val isPlayerWin = (result.winner == "X")
-                                    GameStorage.saveBestTime(context, isPlayerWin, timeUsed)
+                                    val isXWinner = (result.winner == "X")
+
+                                    GameStorage.saveBestTime(
+                                        context,
+                                        isPlayer = isXWinner,
+                                        time = if (isXWinner) timeX else timeO)
                                 } else {
                                     // Если никто не выиграл — передаем ход
                                     playerXTurn = !playerXTurn

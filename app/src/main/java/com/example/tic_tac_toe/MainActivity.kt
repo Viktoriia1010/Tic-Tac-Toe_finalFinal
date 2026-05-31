@@ -119,12 +119,12 @@ class MainActivity : ComponentActivity() {
 
                             )
                             "records" -> RecordsScreen(
-                                playerBest = GameStorage.getBestTime(LocalContext.current, true),
-                                botBest = GameStorage.getBestTime(LocalContext.current, false),
                                 isEnglish = isEnglish,
                                 textColor = textColor,
-                                buttonColor = accentColor, // <-- Передаем переменную цвета из настроек сюда
+                                buttonColor = accentColor,
+                                symbols = symbols,
                                 onBack = { currentScreen = "menu" }
+                                // playerBest и botBest здесь больше не нужны, удали их!
                             )
 
                             "settings" -> SettingsScreen(
