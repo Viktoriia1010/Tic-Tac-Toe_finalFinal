@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import android.app.Activity
 import androidx.compose.runtime.mutableIntStateOf
+import com.example.tic_tac_toe.ui.RecordsScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,8 +29,6 @@ class MainActivity : ComponentActivity() {
         val settingsManager = SettingsManager(this)
 
         setContent {
-
-           
             var timeLeft by remember { mutableIntStateOf(5) }
             val context = LocalContext.current
             val gamePrefs = remember {
@@ -97,7 +96,8 @@ class MainActivity : ComponentActivity() {
                                 textColor = textColor,
                                 onStartGame = { currentScreen = "game" },
                                 onShowSettings = { currentScreen = "settings" },
-                                onNavigateToRecords = {},
+                                onOpenRecords = { currentScreen = "records" },
+                                onNavigateToRecords = { currentScreen = "records" },
 
                                 onExit = {
                                     (context as? Activity)?.finishAndRemoveTask()
@@ -117,6 +117,14 @@ class MainActivity : ComponentActivity() {
                                 onTimeLeftChanged = { timeLeft = it},
                                     onBack = { currentScreen = "menu" }
 
+                            )
+                            "records" -> RecordsScreen(
+                                playerBest = GameStorage.getBestTime(LocalContext.current, true),
+                                botBest = GameStorage.getBestTime(LocalContext.current, false),
+                                isEnglish = isEnglish,
+                                textColor = textColor,
+                                buttonColor = accentColor, // <-- Передаем переменную цвета из настроек сюда
+                                onBack = { currentScreen = "menu" }
                             )
 
                             "settings" -> SettingsScreen(
@@ -146,7 +154,7 @@ class MainActivity : ComponentActivity() {
                                     isBlitzMode = isChecked
                                     gamePrefs.edit().putBoolean("blitz_mode_key", isChecked).apply()
                                 },
-                                onBack = { currentScreen = "menu" }
+                            onBack = { currentScreen = "menu" } // Возврат в меню
                             )
                         }
                     }

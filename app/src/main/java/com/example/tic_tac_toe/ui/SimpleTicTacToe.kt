@@ -43,6 +43,8 @@ fun SimpleTicTacToe(isEnglish: Boolean,
     var board by remember { mutableStateOf(List(9) { "" }) }
     var playerXTurn by remember { mutableStateOf(true) }
     var winnerResult by remember { mutableStateOf<WinResult?>(null) }
+    val playerBestTime by remember { mutableStateOf(GameStorage.getBestTime(context, true)) }
+    val botBestTime by remember { mutableStateOf(GameStorage.getBestTime(context, false)) }
     LaunchedEffect(playerXTurn, isVsBot) {
         if (!playerXTurn && isVsBot && winnerResult == null) {
             if (winnerResult != null) {
@@ -66,48 +68,68 @@ fun SimpleTicTacToe(isEnglish: Boolean,
                 playerXTurn = true
                 winnerResult = checkWinner(newBoard)
             }
+            if (winnerResult != null) {
+                // Добавь вот эту строчку:
+                val currentWinner = winnerResult
+
+                // Теперь используй переменную currentWinner:
+                if (currentWinner!!.winner == "O") {
+                    triggerLaughVibration(context)
+                } else {
+                    triggerVibration(context)
+                }
+            }
         }
     }
-    var localTimeDisplay by remember { mutableIntStateOf(5) }
+    // В блоке с переменными:
+    var timeX by remember { mutableIntStateOf(5) } // Время для Х
+    var timeO by remember { mutableIntStateOf(5) } // Время для О
 
-    LaunchedEffect(key1 = playerXTurn, key2 = isBlitzMode, key3 = isVsBot) {
-
-        if (!isBlitzMode || winnerResult != null) {
-            return@LaunchedEffect
-        }
-
-        var localTime = 5
-        localTimeDisplay = localTime
-        onTimeLeftChanged(localTime)
-
-        while (localTime > 0) {
-            delay(2000)
-            localTime--
-            localTimeDisplay = localTime
-            onTimeLeftChanged(localTime)
-        }
-
-        if (winnerResult == null) {
-            playerXTurn = !playerXTurn
+    // ТАЙМЕР ДЛЯ ИГРОКА X
+    LaunchedEffect(key1 = playerXTurn, key2 = isBlitzMode, key3 = winnerResult) {
+        // Добавляем условие: board.contains("") — игра продолжается, только если есть пустые клетки
+        if (isBlitzMode && playerXTurn && winnerResult == null && board.contains("")) {
+            while (timeX > 0) {
+                delay(1000)
+                timeX--
+            }
+            if (timeX <= 0) winnerResult = WinResult(winner = "O", line = emptyList())
         }
     }
+
+// ТАЙМЕР ДЛЯ ИГРОКА O
+    LaunchedEffect(key1 = playerXTurn, key2 = isBlitzMode, key3 = winnerResult) {
+        if (isBlitzMode && !playerXTurn && winnerResult == null && board.contains("")) {
+            while (timeO > 0) {
+                delay(1000)
+                timeO--
+            }
+            if (timeO <= 0) winnerResult = WinResult(winner = "X", line = emptyList())
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (winnerResult == null && isBlitzMode) {
+            val isDraw = board.none { it.isEmpty() } && winnerResult == null
+            if (winnerResult == null && isBlitzMode && !isDraw) {
                 Text(
                     text = if (playerXTurn) {
-                        if (isEnglish) "Time left: $localTimeDisplay sec" else "Осталось: $localTimeDisplay сек"
+                        if (isEnglish) "Time X: $timeX sec" else "Время X: $timeX сек"
                     } else {
-                        if (isVsBot) (if (isEnglish) "Bot is thinking..." else "Бот думает...")
-                        else (if (isEnglish) "Player 2" else "Ход игрока 2")
+                        // Если ход О (и это не бот), показываем время О
+                        if (isVsBot) {
+                            if (isEnglish) "Bot is thinking..." else "Бот думает..."
+                        } else {
+                            if (isEnglish) "Time O: $timeO sec" else "Время O: $timeO сек"
+                        }
                     },
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (localTimeDisplay <= 2 && playerXTurn) Color.Red else textColor,
+                    color = if ((playerXTurn && timeX <= 2) || (!playerXTurn && timeO <= 2)) Color.Red else textColor,
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             }
@@ -154,12 +176,16 @@ fun SimpleTicTacToe(isEnglish: Boolean,
                                 val result = checkWinner(newBoard)
                                 if (result != null) {
                                     winnerResult = result
-                                    // 3. Выбираем вибрацию: смех для 2-го игрока, обычная для 1-го
                                     if (!isVsBot && !playerXTurn) {
-                                        triggerLaughVibration(context) // Ходил "O" (2-й игрок)
+                                        triggerLaughVibration(context)
                                     } else {
-                                        triggerVibration(context)      // Ходил "X" (1-й игрок)
+                                        triggerVibration(context)
                                     }
+                                    val timeUsed = 5 - timeLeft
+
+                                    // СОХРАНЯЕМ РЕКОРД (isPlayerWin = true, так как ходил человек)
+                                    val isPlayerWin = (result.winner == "X")
+                                    GameStorage.saveBestTime(context, isPlayerWin, timeUsed)
                                 } else {
                                     // Если никто не выиграл — передаем ход
                                     playerXTurn = !playerXTurn

@@ -19,7 +19,8 @@ fun MenuScreen(
     onStartGame: () -> Unit,
     onShowSettings: () -> Unit,
     onExit: () -> Unit,
-    onNavigateToRecords: () -> Unit
+    onNavigateToRecords: () -> Unit,
+    onOpenRecords: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -69,6 +70,7 @@ fun MenuScreen(
         }
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedButton(
+
             onClick = onNavigateToRecords,
             modifier = Modifier
                 .fillMaxWidth(0.7f)
@@ -102,6 +104,4 @@ fun MenuScreen(
             )
         }
     }
-
-
 }
