@@ -376,7 +376,6 @@ fun minimax(board: MutableList<String>, depth: Int, isMaximizing: Boolean): Int 
     }
 }
 
-// Главная функция, которую мы вызываем, когда наступает ход бота
 fun findBestMove(currentBoard: List<String>): Int {
     var bestScore = Int.MIN_VALUE
     var bestMove = -1

@@ -1,9 +1,8 @@
 import android.content.Context
 
 object GameStorage {
-    private const val PREFS_NAME = "game_records" // Одинаковое имя файла
+    private const val PREFS_NAME = "game_records"
 
-    // Используем ОДИНАКОВЫЕ ключи для записи и чтения
     private const val KEY_PLAYER = "BestTimeX"
     private const val KEY_BOT = "BestTime0"
 

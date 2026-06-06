@@ -20,8 +20,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import android.app.Activity
+import android.view.View
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.example.tic_tac_toe.ui.RecordsScreen
+
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +58,14 @@ class MainActivity : ComponentActivity() {
             var currentScreen by remember { mutableStateOf("menu") }
 
             var isDarkMode by remember { mutableStateOf(settingsManager.isDarkMode()) }
+            val view = LocalView.current
+            SideEffect {
+                val window = (view.context as Activity).window
+
+                window.statusBarColor = if (isDarkMode) Color.Black.toArgb() else Color.White.toArgb()
+
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDarkMode
+            }
             val backgroundColor = if (isDarkMode) Color(0xFF121212) else Color.White
             val textColor = if (isDarkMode) Color.White else Color.Black
             var symbolSet by remember {

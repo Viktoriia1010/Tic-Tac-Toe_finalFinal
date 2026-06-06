@@ -3,10 +3,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,13 +44,13 @@ fun SettingsScreen(
 ) {
 
     val cardBackgroundColor = if (isDarkMode) Color(0xFF252525) else Color(0xFFF0F0F0)
-
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isDarkMode) Color(0xFF121212) else Color.White)
-            .padding(16.dp),
+            .padding(16.dp) // Отступы от краев экрана
+            .verticalScroll(scrollState), // ЭТО ВКЛЮЧАЕТ ПРОКРУТКУ
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
